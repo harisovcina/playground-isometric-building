@@ -8,8 +8,17 @@ import { useGSAP } from "@gsap/react"
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
 
+// Floor type definition
+type Floor = {
+  id: number
+  label: string
+  units: number
+  type: "lobby" | "residential" | "penthouse" | "terrace"
+  color: string
+}
+
 // Floor data - varies slightly per floor for realism
-const floors = [
+const floors: Floor[] = [
   { id: 0, label: "Ground", units: 2, type: "lobby", color: "#1a1a2e" },
   { id: 1, label: "1st", units: 4, type: "residential", color: "#16213e" },
   { id: 2, label: "2nd", units: 4, type: "residential", color: "#1a1a2e" },
@@ -26,7 +35,7 @@ const FloorPlan = ({
   isActive,
   isVisible
 }: {
-  floor: typeof floors[0]
+  floor: Floor
   isActive: boolean
   isVisible: boolean
 }) => {
@@ -120,7 +129,7 @@ const FloorPlan = ({
 const Floor = React.forwardRef<
   HTMLDivElement,
   {
-    floor: typeof floors[0]
+    floor: Floor
     index: number
     isActive: boolean
     isVisible: boolean
@@ -171,7 +180,7 @@ const FloorPills = ({
   visibleFloors,
   onFloorClick,
 }: {
-  floors: typeof floors
+  floors: Floor[]
   activeFloor: number | null
   visibleFloors: number[]
   onFloorClick: (index: number) => void
@@ -252,7 +261,7 @@ const FloorDetail = ({
   floor,
   isOpen
 }: {
-  floor: typeof floors[0] | null
+  floor: Floor | null
   isOpen: boolean
 }) => {
   if (!floor) return null
