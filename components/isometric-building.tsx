@@ -142,15 +142,17 @@ const Floor = React.forwardRef<
       onClick={onClick}
       className="absolute cursor-pointer transition-transform duration-200 hover:scale-[1.02]"
       style={{
-        width: "300px",
-        height: "240px",
+        width: "600px",
+        height: "480px",
         transformStyle: "preserve-3d",
-        // Stack floors with slight Y offset for isometric depth
-        bottom: `${index * 28}px`,
+        // Position all floors centered
+        top: "50%",
         left: "50%",
-        marginLeft: "-150px",
+        marginLeft: "-300px",
+        marginTop: "-240px",
         opacity: 0, // Initial state, GSAP will animate
-        transform: "translateY(100px)",
+        // Initial transform - start high above and will drop down to proper Z height
+        transform: `translateZ(500px)`,
       }}
     >
       {/* Floor thickness/edge */}
@@ -173,8 +175,8 @@ const Floor = React.forwardRef<
 
 Floor.displayName = "Floor"
 
-// Floor pill navigation
-const FloorPills = ({
+// Combined Floor Navigator - Pills + Info
+const FloorNavigator = ({
   floors,
   activeFloor,
   visibleFloors,
@@ -185,146 +187,163 @@ const FloorPills = ({
   visibleFloors: number[]
   onFloorClick: (index: number) => void
 }) => {
-  return (
-    <div className="fixed right-8 top-1/2 -translate-y-1/2 flex flex-col gap-2 z-50">
-      {[...floors].reverse().map((floor, i) => {
-        const actualIndex = floors.length - 1 - i
-        const isVisible = visibleFloors.includes(actualIndex)
-        const isActive = activeFloor === actualIndex
-
-        return (
-          <button
-            key={floor.id}
-            onClick={() => onFloorClick(actualIndex)}
-            className={`
-              group flex items-center gap-3 px-3 py-2 rounded-full
-              transition-all duration-300 ease-out
-              ${isActive
-                ? "bg-blue-500/20 border border-blue-500/50"
-                : isVisible
-                  ? "bg-white/5 border border-white/10 hover:bg-white/10"
-                  : "bg-white/[0.02] border border-white/5 hover:bg-white/5"
-              }
-            `}
-          >
-            {/* Pill indicator */}
-            <div
-              className={`
-                w-2 h-2 rounded-full transition-all duration-300
-                ${isActive
-                  ? "bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.6)]"
-                  : isVisible
-                    ? "bg-white/40"
-                    : "bg-white/10"
-                }
-              `}
-            />
-
-            {/* Label */}
-            <span
-              className={`
-                text-sm font-medium transition-all duration-300
-                ${isActive
-                  ? "text-blue-400"
-                  : isVisible
-                    ? "text-white/70"
-                    : "text-white/30"
-                }
-              `}
-            >
-              {floor.label}
-            </span>
-
-            {/* Unit count badge */}
-            {floor.units > 0 && (
-              <span
-                className={`
-                  text-xs px-2 py-0.5 rounded-full transition-all duration-300
-                  ${isActive
-                    ? "bg-blue-500/30 text-blue-300"
-                    : "bg-white/5 text-white/30 group-hover:text-white/50"
-                  }
-                `}
-              >
-                {floor.units} {floor.units === 1 ? "unit" : "units"}
-              </span>
-            )}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-// Floor detail panel
-const FloorDetail = ({
-  floor,
-  isOpen
-}: {
-  floor: Floor | null
-  isOpen: boolean
-}) => {
-  if (!floor) return null
+  const floor = activeFloor !== null ? floors[activeFloor] : null
 
   return (
     <div
       className={`
-        fixed left-8 top-1/2 -translate-y-1/2 w-72
-        bg-[#0a0a12]/90 backdrop-blur-xl border border-white/10 rounded-2xl
-        p-6 transition-all duration-500 ease-out z-50
-        ${isOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-8 pointer-events-none"}
+        fixed left-1/2 -translate-x-1/2 z-50
+        bottom-[20%] md:bottom-[20%]
+        transition-all duration-500 ease-out
+        max-w-[95vw] w-auto
+        ${floor ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}
       `}
     >
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <p className="text-white/40 text-sm uppercase tracking-wider">Floor</p>
-          <h3 className="text-2xl font-bold text-white">{floor.label}</h3>
+      {/* Main container with glassmorphism */}
+      <div
+        className="bg-black/30 backdrop-blur-2xl border border-white/20 rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
+        style={{
+          backdropFilter: "blur(24px)",
+          WebkitBackdropFilter: "blur(24px)",
+        }}
+      >
+        {/* Floor Pills - Horizontal */}
+        <div className="px-4 pt-4 pb-3 border-b border-white/10">
+          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            {[...floors].reverse().map((f, i) => {
+              const actualIndex = floors.length - 1 - i
+              const isVisible = visibleFloors.includes(actualIndex)
+              const isActive = activeFloor === actualIndex
+
+              return (
+                <button
+                  key={f.id}
+                  onClick={() => onFloorClick(actualIndex)}
+                  className={`
+                    group flex items-center gap-2 px-3 py-1.5 rounded-full
+                    transition-all duration-300 ease-out whitespace-nowrap flex-shrink-0
+                    ${isActive
+                      ? "bg-blue-500/20 border border-blue-500/50"
+                      : isVisible
+                        ? "bg-white/5 border border-white/10 hover:bg-white/10"
+                        : "bg-white/[0.02] border border-white/5 hover:bg-white/5"
+                    }
+                  `}
+                >
+                  <div
+                    className={`
+                      w-1.5 h-1.5 rounded-full transition-all duration-300
+                      ${isActive
+                        ? "bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.6)]"
+                        : isVisible
+                          ? "bg-white/40"
+                          : "bg-white/10"
+                      }
+                    `}
+                  />
+                  <span
+                    className={`
+                      text-xs font-medium transition-all duration-300
+                      ${isActive
+                        ? "text-blue-400"
+                        : isVisible
+                          ? "text-white/70"
+                          : "text-white/30"
+                      }
+                    `}
+                  >
+                    {f.label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
-        <span className={`
-          px-3 py-1 rounded-full text-xs font-medium uppercase tracking-wider
-          ${floor.type === "penthouse"
-            ? "bg-amber-500/20 text-amber-400"
-            : floor.type === "lobby"
-              ? "bg-emerald-500/20 text-emerald-400"
-              : floor.type === "terrace"
-                ? "bg-cyan-500/20 text-cyan-400"
-                : "bg-white/10 text-white/60"
-          }
-        `}>
-          {floor.type}
-        </span>
+
+        {/* Floor Details - Compact Single Row */}
+        {floor && (
+          <div className="px-4 py-3 md:px-5 md:py-3.5 overflow-hidden">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4">
+              {/* Floor Number & Type Badge */}
+              <div className="flex items-center gap-3 flex-shrink-0">
+                <h3 className="text-xl md:text-2xl font-bold text-white">{floor.label}</h3>
+                <span className={`
+                  px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider flex-shrink-0
+                  ${floor.type === "penthouse"
+                    ? "bg-amber-500/20 text-amber-400"
+                    : floor.type === "lobby"
+                      ? "bg-emerald-500/20 text-emerald-400"
+                      : floor.type === "terrace"
+                        ? "bg-cyan-500/20 text-cyan-400"
+                        : "bg-white/10 text-white/60"
+                  }
+                `}>
+                  {floor.type}
+                </span>
+              </div>
+
+              {/* Compact Stats & CTA */}
+              <div className="flex items-center gap-3 md:gap-4 flex-wrap">
+                {floor.units > 0 && (
+                  <>
+                    {/* Units */}
+                    <div className="flex items-baseline gap-1 flex-shrink-0">
+                      <span className="text-white font-semibold text-sm">{floor.units}</span>
+                      <span className="text-white/40 text-xs">units</span>
+                    </div>
+
+                    {/* Divider - hidden on mobile */}
+                    <div className="hidden md:block w-px h-4 bg-white/10" />
+
+                    {/* Avg Size */}
+                    <div className="flex items-baseline gap-1 flex-shrink-0">
+                      <span className="text-white font-semibold text-sm">
+                        {floor.type === "penthouse" ? "180" : floor.type === "lobby" ? "—" : "95"}
+                      </span>
+                      <span className="text-white/40 text-xs">m²</span>
+                    </div>
+
+                    {/* Divider - hidden on mobile */}
+                    <div className="hidden md:block w-px h-4 bg-white/10" />
+
+                    {/* Available */}
+                    <div className="flex items-baseline gap-1 flex-shrink-0">
+                      <span className="text-emerald-400 font-semibold text-sm">
+                        {floor.type === "penthouse" ? "1" : `${Math.max(1, floor.units - 2)}`}
+                      </span>
+                      <span className="text-white/40 text-xs">available</span>
+                    </div>
+                  </>
+                )}
+
+                {floor.type === "terrace" && (
+                  <p className="text-white/50 text-xs">
+                    Rooftop terrace with lounge & views
+                  </p>
+                )}
+
+                {/* CTA Button */}
+                <button className="px-3 md:px-4 py-1.5 md:py-2 bg-blue-500 hover:bg-blue-400 text-white font-medium text-xs rounded-lg transition-colors whitespace-nowrap flex-shrink-0 ml-auto">
+                  View Plan
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      {floor.units > 0 && (
-        <div className="space-y-3">
-          <div className="flex justify-between items-center py-2 border-b border-white/5">
-            <span className="text-white/40">Units</span>
-            <span className="text-white font-medium">{floor.units}</span>
-          </div>
-          <div className="flex justify-between items-center py-2 border-b border-white/5">
-            <span className="text-white/40">Avg. Size</span>
-            <span className="text-white font-medium">
-              {floor.type === "penthouse" ? "180" : floor.type === "lobby" ? "—" : "95"} m²
-            </span>
-          </div>
-          <div className="flex justify-between items-center py-2 border-b border-white/5">
-            <span className="text-white/40">Availability</span>
-            <span className="text-emerald-400 font-medium">
-              {floor.type === "penthouse" ? "1 left" : `${Math.max(1, floor.units - 2)} available`}
-            </span>
-          </div>
+      {/* Progress indicator - positioned below main card */}
+      <div className="flex items-center justify-center gap-3 mt-3">
+        <span className="text-white/30 text-xs">
+          {visibleFloors.length} / {floors.length} floors
+        </span>
+        <div className="w-24 h-0.5 bg-white/10 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-blue-500 transition-all duration-300"
+            style={{ width: `${(visibleFloors.length / floors.length) * 100}%` }}
+          />
         </div>
-      )}
-
-      {floor.type === "terrace" && (
-        <p className="text-white/50 text-sm mt-2">
-          Shared rooftop terrace with lounge area, outdoor kitchen, and panoramic views.
-        </p>
-      )}
-
-      <button className="w-full mt-6 py-3 bg-blue-500 hover:bg-blue-400 text-white font-medium rounded-xl transition-colors">
-        View Floor Plan
-      </button>
+      </div>
     </div>
   )
 }
@@ -338,7 +357,6 @@ export default function IsometricBuilding() {
 
   const [activeFloor, setActiveFloor] = useState<number | null>(null)
   const [visibleFloors, setVisibleFloors] = useState<number[]>([])
-  const [showDetail, setShowDetail] = useState(false)
 
   useGSAP(() => {
     if (!containerRef.current || !buildingRef.current) return
@@ -366,10 +384,8 @@ export default function IsometricBuilding() {
           // Set active floor to the most recently revealed
           if (floorsVisible > 0) {
             setActiveFloor(floorsVisible - 1)
-            setShowDetail(true)
           } else {
             setActiveFloor(null)
-            setShowDetail(false)
           }
         }
       }
@@ -383,20 +399,21 @@ export default function IsometricBuilding() {
       // Add label for this floor
       tl.addLabel(`floor-${index}`)
 
-      // Animate floor appearing
+      // Animate floor appearing - drop from above for visibility
+      const floorHeight = 30 // Height between each floor in 3D space
       tl.fromTo(
         floorEl,
         {
-          opacity: 0,
-          y: 80,
-          scale: 0.9,
+          opacity: 0.3,
+          z: 500, // Start high above
+          scale: 0.95,
         },
         {
           opacity: 1,
-          y: 0,
+          z: index * floorHeight, // Drop to stacked position
           scale: 1,
-          duration: 1,
-          ease: "power2.out",
+          duration: 1.2,
+          ease: "power2.out", // Smooth landing
         },
         `floor-${index}`
       )
@@ -438,7 +455,6 @@ export default function IsometricBuilding() {
     }
 
     setActiveFloor(index)
-    setShowDetail(true)
   }
 
   return (
@@ -486,15 +502,39 @@ export default function IsometricBuilding() {
           }}
         />
 
+        {/* Top fade-to-blur gradient */}
+        <div
+          className="absolute top-0 left-0 right-0 h-32 z-10 pointer-events-none"
+          style={{
+            background: "linear-gradient(to bottom, rgba(5,5,8,1) 0%, rgba(5,5,8,0.8) 30%, rgba(5,5,8,0) 100%)",
+            backdropFilter: "blur(8px) opacity(1)",
+            WebkitBackdropFilter: "blur(8px) opacity(1)",
+            maskImage: "linear-gradient(to bottom, black 0%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to bottom, black 0%, transparent 100%)",
+          }}
+        />
+
+        {/* Bottom fade-to-blur gradient */}
+        <div
+          className="absolute bottom-0 left-0 right-0 h-32 z-10 pointer-events-none"
+          style={{
+            background: "linear-gradient(to top, rgba(5,5,8,1) 0%, rgba(5,5,8,0.8) 30%, rgba(5,5,8,0) 100%)",
+            backdropFilter: "blur(8px) opacity(1)",
+            WebkitBackdropFilter: "blur(8px) opacity(1)",
+            maskImage: "linear-gradient(to top, black 0%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to top, black 0%, transparent 100%)",
+          }}
+        />
+
         {/* Isometric building container */}
         <div
           ref={buildingRef}
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
           style={{
             transformStyle: "preserve-3d",
-            transform: "translateX(-50%) translateY(-30%) rotateX(60deg) rotateZ(-45deg)",
-            width: "400px",
-            height: "600px",
+            transform: "translateX(-50%) translateY(-50%) rotateX(60deg) rotateZ(-45deg)",
+            width: "800px",
+            height: "1200px",
           }}
         >
           {floors.map((floor, index) => (
@@ -510,32 +550,13 @@ export default function IsometricBuilding() {
           ))}
         </div>
 
-        {/* Floor pills */}
-        <FloorPills
+        {/* Floor Navigator - Combined Pills + Info */}
+        <FloorNavigator
           floors={floors}
           activeFloor={activeFloor}
           visibleFloors={visibleFloors}
           onFloorClick={handleFloorClick}
         />
-
-        {/* Floor detail panel */}
-        <FloorDetail
-          floor={activeFloor !== null ? floors[activeFloor] : null}
-          isOpen={showDetail}
-        />
-
-        {/* Progress indicator */}
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4">
-          <span className="text-white/30 text-sm">
-            {visibleFloors.length} / {floors.length} floors
-          </span>
-          <div className="w-32 h-1 bg-white/10 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-blue-500 transition-all duration-300"
-              style={{ width: `${(visibleFloors.length / floors.length) * 100}%` }}
-            />
-          </div>
-        </div>
       </section>
 
       {/* Closing section */}
